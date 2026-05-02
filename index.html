@@ -1,0 +1,2409 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="StockQR">
+<title>StockQR - ระบบจัดการสต๊อก</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --primary: #0f766e;
+    --primary-dark: #0d5e58;
+    --primary-light: #14b8a6;
+    --accent: #f59e0b;
+    --danger: #dc2626;
+    --success: #16a34a;
+    --warning: #f59e0b;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.1);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+  body {
+    font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.5;
+    overscroll-behavior: none;
+  }
+  .app-screen { display: none; }
+  .app-screen.active { display: block; }
+  body.has-app { padding-bottom: calc(80px + var(--safe-bottom)); }
+  /* === LOGIN === */
+  #login-screen {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f766e 0%, #0d5e58 60%, #134e4a 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    padding-top: calc(24px + var(--safe-top));
+  }
+  .login-logo {
+    font-size: 64px;
+    margin-bottom: 8px;
+  }
+  .login-title {
+    color: white;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .login-subtitle {
+    color: rgba(255,255,255,0.85);
+    font-size: 14px;
+    margin-bottom: 32px;
+  }
+  .login-card {
+    background: white;
+    border-radius: 18px;
+    padding: 24px 22px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+  }
+  .login-card h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .login-info {
+    color: var(--text-muted);
+    font-size: 13px;
+    text-align: center;
+    margin-top: 16px;
+    line-height: 1.6;
+  }
+  .login-info a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  /* === HEADER === */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: white;
+    padding: calc(12px + var(--safe-top)) 18px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .app-header h1 {
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .header-right { display: flex; align-items: center; gap: 8px; }
+  .sync-status {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #94a3b8;
+    flex-shrink: 0;
+  }
+  .sync-status.online { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+  .sync-status.offline { background: #f87171; }
+  .sync-status.syncing { background: #facc15; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: 0.5; } }
+  .user-chip {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    border: none;
+    font-family: inherit;
+  }
+  .user-chip .role-badge {
+    background: rgba(255,255,255,0.25);
+    padding: 1px 6px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  /* === LAYOUT === */
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 14px;
+  }
+  .page { display: none; animation: fadeIn 0.25s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  /* === STATS === */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px; height: 100%;
+    background: var(--primary);
+  }
+  .stat-card.warn::before { background: var(--warning); }
+  .stat-card.danger::before { background: var(--danger); }
+  .stat-card.success::before { background: var(--success); }
+  .stat-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; font-weight: 500; }
+  .stat-value { font-size: 24px; font-weight: 700; color: var(--text); }
+  .stat-icon { position: absolute; top: 12px; right: 12px; font-size: 20px; opacity: 0.4; }
+  /* === CARDS === */
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  /* === BUTTONS === */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 16px;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+  .btn-success { background: var(--success); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-warning { background: var(--warning); color: white; }
+  .btn-ghost { background: transparent; color: var(--primary); border: 1.5px solid var(--primary); }
+  .btn-block { width: 100%; }
+  .btn-sm { padding: 7px 11px; font-size: 13px; }
+  .btn-lg { padding: 15px 20px; font-size: 16px; }
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  /* === FORMS === */
+  .form-group { margin-bottom: 12px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); margin-bottom: 5px; }
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 15px;
+    background: white;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  /* === PRODUCT LIST === */
+  .product-list { display: flex; flex-direction: column; gap: 8px; }
+  .product-item {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    cursor: pointer;
+  }
+  .product-item:active { transform: scale(0.98); }
+  .product-thumb {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--primary-light), var(--primary));
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    font-weight: 700;
+  }
+  .product-info { flex: 1; min-width: 0; }
+  .product-name { font-weight: 600; font-size: 14px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .product-meta { font-size: 11px; color: var(--text-muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .product-stock { text-align: right; flex-shrink: 0; }
+  .stock-num { font-size: 18px; font-weight: 700; color: var(--primary); }
+  .stock-num.low { color: var(--warning); }
+  .stock-num.out { color: var(--danger); }
+  .stock-unit { font-size: 10px; color: var(--text-muted); }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--bg);
+    color: var(--text-muted);
+  }
+  .badge.danger { background: #fee2e2; color: var(--danger); }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .badge.success { background: #dcfce7; color: var(--success); }
+  .badge.info { background: #dbeafe; color: #1e40af; }
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--text-muted);
+  }
+  .empty-state .icon { font-size: 44px; margin-bottom: 8px; opacity: 0.4; }
+  /* === NAV TABS === */
+  .nav-tabs {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-around;
+    padding: 6px 4px calc(6px + var(--safe-bottom));
+    z-index: 100;
+    box-shadow: 0 -2px 8px rgba(0,0,0,0.05);
+  }
+  .nav-tab {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 5px 3px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    border-radius: 8px;
+  }
+  .nav-tab.active { color: var(--primary); }
+  .nav-tab .nav-icon { font-size: 20px; }
+  /* === MODAL === */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 200;
+    animation: fadeIn 0.2s ease;
+  }
+  .modal.active { display: flex; }
+  .modal-content {
+    background: white;
+    width: 100%;
+    max-width: 720px;
+    max-height: 92vh;
+    border-radius: 20px 20px 0 0;
+    overflow-y: auto;
+    animation: slideUp 0.25s ease;
+    padding-bottom: var(--safe-bottom);
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 1;
+  }
+  .modal-title { font-size: 16px; font-weight: 600; }
+  .close-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-body { padding: 18px; }
+  /* === SCANNER === */
+  .scanner-container {
+    position: relative;
+    background: black;
+    border-radius: 14px;
+    overflow: hidden;
+    aspect-ratio: 1;
+    max-width: 380px;
+    margin: 0 auto;
+  }
+  #qr-reader { width: 100% !important; border: none !important; }
+  #qr-reader video { border-radius: 14px; }
+  .scan-mode-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+    background: var(--bg);
+    padding: 4px;
+    border-radius: 12px;
+  }
+  .scan-mode-btn {
+    background: transparent;
+    border: none;
+    padding: 11px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text-muted);
+  }
+  .scan-mode-btn.active { background: white; color: var(--primary); box-shadow: var(--shadow); }
+  .scan-mode-btn.active.out { color: var(--danger); }
+  .qr-preview {
+    background: white;
+    padding: 14px;
+    border-radius: 12px;
+    text-align: center;
+    border: 1.5px solid var(--border);
+  }
+  .qr-preview canvas, .qr-preview img { margin: 0 auto; display: block; }
+  .qr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .qr-card {
+    background: white;
+    padding: 10px;
+    border-radius: 10px;
+    text-align: center;
+    border: 1.5px solid var(--border);
+    page-break-inside: avoid;
+  }
+  .qr-card .qr-name { font-size: 12px; font-weight: 600; margin-top: 6px; word-break: break-word; }
+  .qr-card .qr-id { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+  /* === HISTORY === */
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+  }
+  .history-icon.in { background: var(--success); }
+  .history-icon.out { background: var(--danger); }
+  .history-info { flex: 1; min-width: 0; }
+  .history-name { font-weight: 500; font-size: 14px; }
+  .history-time { font-size: 11px; color: var(--text-muted); }
+  .history-qty { font-weight: 700; font-size: 16px; }
+  .history-qty.in { color: var(--success); }
+  .history-qty.out { color: var(--danger); }
+  /* === TOAST === */
+  .toast {
+    position: fixed;
+    top: calc(60px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--text);
+    color: white;
+    padding: 11px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    z-index: 300;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+    max-width: 90%;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; }
+  .toast.success { background: var(--success); }
+  .toast.danger { background: var(--danger); }
+  .toast.warning { background: var(--warning); }
+  /* === FILTER === */
+  .filter-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: white;
+    border: 1.5px solid var(--border);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    color: var(--text-muted);
+    font-family: inherit;
+  }
+  .filter-chip.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+  .search-bar { position: relative; margin-bottom: 12px; }
+  .search-input {
+    width: 100%;
+    padding: 11px 13px 11px 38px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 15px;
+    background: white;
+  }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+  .scan-result {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    padding: 14px;
+    border-radius: 12px;
+    margin-top: 12px;
+  }
+  .scan-result.in { background: linear-gradient(135deg, #16a34a, #15803d); }
+  .scan-result.out { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+  .scan-result h3 { font-size: 12px; opacity: 0.9; margin-bottom: 4px; }
+  .scan-result .name { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .scan-result .stock-info { display: flex; justify-content: space-between; font-size: 12px; opacity: 0.95; gap: 8px; }
+  .qty-input-group { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .qty-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: white;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .qty-input {
+    flex: 1;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 700;
+    padding: 11px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: white;
+  }
+  @media print {
+    body { background: white; padding: 0; }
+    .app-header, .nav-tabs, .no-print, .toast, .modal { display: none !important; }
+    .container { padding: 8px; }
+    .qr-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .qr-card { border: 1px solid #999; box-shadow: none; }
+    .card { box-shadow: none; padding: 0; }
+    .page { display: block !important; }
+    .page:not(.printing) { display: none !important; }
+  }
+  .fab {
+    position: fixed;
+    bottom: calc(80px + var(--safe-bottom));
+    right: 14px;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: white;
+    border: none;
+    font-size: 24px;
+    box-shadow: var(--shadow-lg);
+    cursor: pointer;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .fab:active { transform: scale(0.95); }
+  .info-banner {
+    background: #fef3c7;
+    border-left: 4px solid var(--warning);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #78350f;
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+  .info-banner.success { background: #dcfce7; border-color: var(--success); color: #14532d; }
+  .info-banner.info { background: #dbeafe; border-color: #3b82f6; color: #1e3a8a; }
+  .info-banner.danger { background: #fee2e2; border-color: var(--danger); color: #7f1d1d; }
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    cursor: pointer;
+  }
+  .checkbox-row input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+  /* === USER LIST === */
+  .user-row {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .user-row:last-child { border-bottom: none; }
+  .user-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #14b8a6, #0f766e);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .user-avatar.admin { background: linear-gradient(135deg, #f59e0b, #d97706); }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-weight: 600; font-size: 14px; }
+  .user-meta { font-size: 11px; color: var(--text-muted); }
+  /* Update banner */
+  .update-banner {
+    position: fixed;
+    bottom: calc(80px + var(--safe-bottom));
+    left: 12px;
+    right: 12px;
+    background: var(--primary);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    z-index: 95;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .update-banner.show { display: flex; }
+  .update-banner button {
+    background: white;
+    color: var(--primary);
+    border: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .role-tag {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .role-tag.admin { background: #fef3c7; color: #92400e; }
+  .role-tag.staff { background: #dbeafe; color: #1e40af; }
+  .install-banner {
+    background: white;
+    border: 1.5px solid var(--primary);
+    padding: 12px 14px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+  }
+  .install-banner.show { display: flex; }
+</style>
+</head>
+<body>
+
+<!-- ========== LOGIN SCREEN ========== -->
+<div class="app-screen active" id="login-screen">
+  <div class="login-logo">📦</div>
+  <div class="login-title">StockQR</div>
+  <div class="login-subtitle">ระบบจัดการสต๊อกสินค้าด้วย QR Code</div>
+  <div class="login-card">
+    <h2 id="login-mode-title">🔐 เข้าสู่ระบบ</h2>
+    <form id="login-form" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label class="form-label">ชื่อผู้ใช้</label>
+        <input type="text" class="form-input" id="login-username" required autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label class="form-label">รหัสผ่าน</label>
+        <input type="password" class="form-input" id="login-password" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-btn">เข้าสู่ระบบ</button>
+    </form>
+    <div class="login-info">
+      <span id="login-mode-info"></span>
+      <br>
+      <a onclick="showSetupModal()">⚙️ ตั้งค่าระบบ / เชื่อม Google Sheets</a>
+    </div>
+  </div>
+</div>
+
+<!-- ========== APP SCREEN ========== -->
+<div class="app-screen" id="app-screen">
+
+<header class="app-header">
+  <h1>📦 StockQR</h1>
+  <div class="header-right">
+    <span class="sync-status" id="sync-status" title="สถานะการเชื่อมต่อ"></span>
+    <button class="user-chip" id="user-chip" onclick="switchTab('more')">
+      <span id="user-display"></span>
+    </button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- ========== DASHBOARD ========== -->
+  <div class="page active" id="page-dashboard">
+    <div class="install-banner" id="install-banner">
+      <div style="flex:1;">
+        <div style="font-weight:600;">📲 ติดตั้งเป็นแอป</div>
+        <div style="font-size:12px;color:var(--text-muted);">ใช้งานได้แม้ไม่มีเน็ต + เปิดเร็วขึ้น</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="installApp()">ติดตั้ง</button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">📦</div>
+        <div class="stat-label">สินค้าทั้งหมด</div>
+        <div class="stat-value" id="stat-total">0</div>
+      </div>
+      <div class="stat-card success">
+        <div class="stat-icon">📊</div>
+        <div class="stat-label">จำนวนรวม</div>
+        <div class="stat-value" id="stat-qty">0</div>
+      </div>
+      <div class="stat-card warn">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-label">ใกล้หมด</div>
+        <div class="stat-value" id="stat-low">0</div>
+      </div>
+      <div class="stat-card danger">
+        <div class="stat-icon">🚫</div>
+        <div class="stat-label">หมดสต๊อก</div>
+        <div class="stat-value" id="stat-out">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚡ การทำงานด่วน</div>
+      <div class="btn-group">
+        <button class="btn btn-success btn-block btn-lg" onclick="openScanner('IN')">📥 รับเข้าสต๊อก</button>
+      </div>
+      <div class="btn-group" style="margin-top: 8px;">
+        <button class="btn btn-danger btn-block btn-lg" onclick="openScanner('OUT')">📤 นำออกสต๊อก</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        🔥 เคลื่อนไหวล่าสุด
+        <button class="btn btn-ghost btn-sm" onclick="switchTab('history')">ดูทั้งหมด</button>
+      </div>
+      <div id="recent-history"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚠️ สินค้าใกล้หมด/หมด</div>
+      <div id="low-stock-list"></div>
+    </div>
+  </div>
+
+  <!-- ========== PRODUCTS ========== -->
+  <div class="page" id="page-products">
+    <div class="card">
+      <div class="card-title">📦 รายการสินค้า</div>
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="search-input" id="search-product" placeholder="ค้นหาสินค้า...">
+      </div>
+      <div class="filter-bar" id="category-filter"></div>
+      <div class="product-list" id="product-list"></div>
+    </div>
+  </div>
+
+  <!-- ========== SCAN ========== -->
+  <div class="page" id="page-scan">
+    <div class="card">
+      <div class="card-title">📷 สแกน QR Code</div>
+      <div class="scan-mode-toggle">
+        <button class="scan-mode-btn active" id="mode-in-btn" onclick="setScanMode('IN')">📥 รับเข้า</button>
+        <button class="scan-mode-btn out" id="mode-out-btn" onclick="setScanMode('OUT')">📤 นำออก</button>
+      </div>
+      <div class="info-banner info">
+        💡 กดเริ่มสแกน แล้วหันกล้องไปที่ QR Code บนสินค้า
+      </div>
+      <div class="scanner-container">
+        <div id="qr-reader"></div>
+      </div>
+      <div class="btn-group" style="margin-top: 12px;">
+        <button class="btn btn-ghost btn-block" id="scanner-toggle" onclick="toggleScanner()">▶️ เริ่มสแกน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== PRINT QR ========== -->
+  <div class="page" id="page-print">
+    <div class="card no-print">
+      <div class="card-title">🖨️ พิมพ์ QR Code</div>
+      <div class="info-banner">
+        💡 เลือกสินค้าที่ต้องการพิมพ์ QR Code ใช้ติดบนตัวสินค้าหรือชั้นวาง
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-ghost btn-sm" onclick="selectAllPrint(true)">เลือกทั้งหมด</button>
+        <button class="btn btn-ghost btn-sm" onclick="selectAllPrint(false)">ยกเลิก</button>
+        <button class="btn btn-primary btn-sm" onclick="printSelectedQR()">🖨️ พิมพ์</button>
+      </div>
+      <div id="print-product-list" style="margin-top: 12px;"></div>
+    </div>
+    <div class="card printing" id="print-area" style="display:none;">
+      <div class="qr-grid" id="print-qr-grid"></div>
+    </div>
+  </div>
+
+  <!-- ========== HISTORY ========== -->
+  <div class="page" id="page-history">
+    <div class="card">
+      <div class="card-title">
+        📜 ประวัติการเคลื่อนไหว
+        <button class="btn btn-ghost btn-sm" onclick="exportHistory()">📊 Excel</button>
+      </div>
+      <div class="filter-bar">
+        <button class="filter-chip active" onclick="filterHistory('ALL', this)">ทั้งหมด</button>
+        <button class="filter-chip" onclick="filterHistory('IN', this)">รับเข้า</button>
+        <button class="filter-chip" onclick="filterHistory('OUT', this)">นำออก</button>
+      </div>
+      <div id="history-list"></div>
+    </div>
+  </div>
+
+  <!-- ========== MORE / SETTINGS ========== -->
+  <div class="page" id="page-more">
+    <div class="card">
+      <div class="card-title">👤 บัญชีผู้ใช้</div>
+      <div class="user-row" style="border:none;padding:0;">
+        <div class="user-avatar admin" id="profile-avatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="profile-name"></div>
+          <div class="user-meta" id="profile-meta"></div>
+        </div>
+      </div>
+      <div class="btn-group" style="margin-top: 12px; flex-direction:column;">
+        <button class="btn btn-ghost btn-block" onclick="openChangePassword()">🔑 เปลี่ยนรหัสผ่าน</button>
+        <button class="btn btn-danger btn-block" onclick="logout()">🚪 ออกจากระบบ</button>
+      </div>
+    </div>
+
+    <div class="card admin-only" id="users-card">
+      <div class="card-title">
+        👥 จัดการผู้ใช้
+        <button class="btn btn-primary btn-sm" onclick="openUserForm()">+ เพิ่ม</button>
+      </div>
+      <div id="users-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">☁️ Google Sheets Sync</div>
+      <div id="sync-info"></div>
+      <div class="btn-group" style="margin-top: 10px; flex-direction: column;">
+        <button class="btn btn-primary btn-block" onclick="syncPull()" id="btn-pull">⬇️ ดึงข้อมูลจาก Cloud</button>
+        <button class="btn btn-ghost btn-block admin-only" onclick="syncPush()" id="btn-push">⬆️ ส่งข้อมูลขึ้น Cloud</button>
+        <button class="btn btn-ghost btn-block" onclick="openSetupModal()">⚙️ ตั้งค่าการเชื่อมต่อ</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 รายงานและส่งออกข้อมูล</div>
+      <div class="btn-group" style="flex-direction: column;">
+        <button class="btn btn-primary btn-block" onclick="exportInventory()">📦 ส่งออกสต๊อก (Excel)</button>
+        <button class="btn btn-primary btn-block" onclick="exportHistory()">📜 ส่งออกประวัติ (Excel)</button>
+        <button class="btn btn-primary btn-block" onclick="exportLowStock()">⚠️ รายงานสินค้าใกล้หมด</button>
+        <button class="btn btn-primary btn-block" onclick="exportAll()">💾 ส่งออกทุกอย่าง</button>
+      </div>
+    </div>
+
+    <div class="card admin-only">
+      <div class="card-title">💾 สำรอง / กู้คืน</div>
+      <div class="btn-group" style="flex-direction: column;">
+        <button class="btn btn-ghost btn-block" onclick="backupJSON()">⬇️ สำรองข้อมูล (JSON)</button>
+        <button class="btn btn-ghost btn-block" onclick="document.getElementById('restore-file').click()">⬆️ กู้คืนจาก JSON</button>
+        <input type="file" id="restore-file" accept=".json" style="display:none" onchange="restoreJSON(event)">
+        <button class="btn btn-success btn-block" onclick="loadDemoData()">🚀 โหลดข้อมูลตัวอย่าง</button>
+        <button class="btn btn-danger btn-block" onclick="resetAll()">🗑️ ล้างข้อมูลทั้งหมด</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">ℹ️ เกี่ยวกับ</div>
+      <p style="font-size: 13px; color: var(--text-muted); line-height: 1.7;">
+        <b>StockQR v1.0</b> — ระบบจัดการสต๊อกสินค้าผ่าน QR Code<br>
+        ใช้งานบนสมาร์ทโฟน รองรับ PWA + ออฟไลน์<br>
+        เชื่อมข้อมูลกับ Google Sheets ผ่าน Apps Script
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<!-- FAB -->
+<button class="fab" id="fab-add" onclick="openProductForm()" style="display:none;">+</button>
+
+<!-- Bottom Nav -->
+<nav class="nav-tabs">
+  <button class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard')">
+    <span class="nav-icon">🏠</span><span>หน้าหลัก</span>
+  </button>
+  <button class="nav-tab" data-tab="products" onclick="switchTab('products')">
+    <span class="nav-icon">📦</span><span>สินค้า</span>
+  </button>
+  <button class="nav-tab" data-tab="scan" onclick="switchTab('scan')">
+    <span class="nav-icon">📷</span><span>สแกน</span>
+  </button>
+  <button class="nav-tab" data-tab="print" onclick="switchTab('print')">
+    <span class="nav-icon">🖨️</span><span>พิมพ์</span>
+  </button>
+  <button class="nav-tab" data-tab="history" onclick="switchTab('history')">
+    <span class="nav-icon">📜</span><span>ประวัติ</span>
+  </button>
+  <button class="nav-tab" data-tab="more" onclick="switchTab('more')">
+    <span class="nav-icon">⚙️</span><span>เพิ่มเติม</span>
+  </button>
+</nav>
+
+</div><!-- /app-screen -->
+
+<!-- ========== MODALS ========== -->
+
+<!-- Setup Modal -->
+<div class="modal" id="setup-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title">⚙️ ตั้งค่าระบบ</div>
+      <button class="close-btn" onclick="closeModal('setup-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-banner info">
+        💡 เชื่อมต่อกับ Google Sheets ผ่าน Apps Script เพื่อใช้งานหลายเครื่องและสำรองข้อมูลอัตโนมัติ
+      </div>
+      <div class="form-group">
+        <label class="form-label">Apps Script Web App URL</label>
+        <input type="url" class="form-input" id="setup-api-url" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <div class="btn-group" style="flex-direction: column;">
+        <button class="btn btn-primary btn-block" onclick="testAndSaveAPI()">✓ ทดสอบและบันทึก</button>
+        <button class="btn btn-ghost btn-block" onclick="useOfflineMode()">📴 ใช้งานออฟไลน์เท่านั้น</button>
+      </div>
+      <div class="info-banner" style="margin-top: 14px;">
+        <b>วิธีรับ Apps Script URL:</b><br>
+        1. สร้าง Google Sheet ใหม่<br>
+        2. เมนู Extensions → Apps Script<br>
+        3. คัดลอกโค้ด Code.gs ที่เราให้ไว้<br>
+        4. Deploy → New deployment → Web app<br>
+        5. คัดลอก URL ที่ได้มาวางที่นี่<br>
+        <i>(ดูคู่มือเต็มในไฟล์ README)</i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Product Modal -->
+<div class="modal" id="product-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title" id="product-modal-title">เพิ่มสินค้าใหม่</div>
+      <button class="close-btn" onclick="closeModal('product-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="product-form" onsubmit="saveProduct(event)">
+        <input type="hidden" id="product-id">
+        <div class="form-group">
+          <label class="form-label">ชื่อสินค้า *</label>
+          <input type="text" class="form-input" id="product-name" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">หมวดหมู่</label>
+          <input type="text" class="form-input" id="product-category" list="category-list">
+          <datalist id="category-list"></datalist>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">ราคาขาย</label>
+            <input type="number" step="0.01" class="form-input" id="product-price">
+          </div>
+          <div class="form-group">
+            <label class="form-label">ทุน</label>
+            <input type="number" step="0.01" class="form-input" id="product-cost">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">สต๊อกเริ่มต้น</label>
+            <input type="number" class="form-input" id="product-stock" value="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">แจ้งเตือนเมื่อเหลือ</label>
+            <input type="number" class="form-input" id="product-min" value="5">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">หน่วย</label>
+          <input type="text" class="form-input" id="product-unit" value="ชิ้น">
+        </div>
+        <div class="btn-group">
+          <button type="submit" class="btn btn-primary btn-block">💾 บันทึก</button>
+        </div>
+        <div class="btn-group" style="margin-top: 8px;" id="product-actions" hidden>
+          <button type="button" class="btn btn-ghost btn-block" onclick="viewProductQR()">📱 ดู QR Code</button>
+          <button type="button" class="btn btn-danger btn-block admin-only" onclick="deleteProductCurrent()">🗑️ ลบ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- QR Modal -->
+<div class="modal" id="qr-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title">QR Code สินค้า</div>
+      <button class="close-btn" onclick="closeModal('qr-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="qr-preview">
+        <div id="qr-display"></div>
+        <div style="margin-top: 10px;">
+          <div style="font-weight: 600; font-size: 16px;" id="qr-product-name"></div>
+          <div style="font-size: 12px; color: var(--text-muted);" id="qr-product-id"></div>
+        </div>
+      </div>
+      <div class="btn-group" style="margin-top: 12px;">
+        <button class="btn btn-primary btn-block" onclick="printSingleQR()">🖨️ พิมพ์</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quantity Modal -->
+<div class="modal" id="qty-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title" id="qty-modal-title">ระบุจำนวน</div>
+      <button class="close-btn" onclick="closeModal('qty-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="qty-product-info"></div>
+      <div class="form-group" style="margin-top: 12px;">
+        <label class="form-label">จำนวน</label>
+        <div class="qty-input-group">
+          <button type="button" class="qty-btn" onclick="adjustQty(-1)">−</button>
+          <input type="number" class="qty-input" id="qty-input" value="1" min="1">
+          <button type="button" class="qty-btn" onclick="adjustQty(1)">+</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">หมายเหตุ</label>
+        <input type="text" class="form-input" id="qty-note" placeholder="เช่น Lot 5, ลูกค้า A">
+      </div>
+      <button class="btn btn-block btn-lg" id="qty-confirm-btn" onclick="confirmQty()">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+<!-- User Form Modal (admin) -->
+<div class="modal" id="user-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title" id="user-modal-title">เพิ่มผู้ใช้</div>
+      <button class="close-btn" onclick="closeModal('user-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="user-form" onsubmit="saveUser(event)">
+        <input type="hidden" id="user-edit-id">
+        <div class="form-group">
+          <label class="form-label">ชื่อผู้ใช้ (username) *</label>
+          <input type="text" class="form-input" id="user-username" required pattern="[a-zA-Z0-9_.]+" title="ใช้ a-z, 0-9, _, . เท่านั้น">
+        </div>
+        <div class="form-group">
+          <label class="form-label">ชื่อ-นามสกุล</label>
+          <input type="text" class="form-input" id="user-name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">บทบาท *</label>
+          <select class="form-select" id="user-role">
+            <option value="staff">พนักงาน (staff)</option>
+            <option value="admin">ผู้ดูแล (admin)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">รหัสผ่าน <span id="user-pw-hint"></span></label>
+          <input type="text" class="form-input" id="user-password" autocomplete="off">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg">💾 บันทึก</button>
+        <button type="button" class="btn btn-danger btn-block" id="user-delete-btn" onclick="deleteUserCurrent()" style="display:none; margin-top: 8px;">🗑️ ลบ</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal" id="changepw-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title">🔑 เปลี่ยนรหัสผ่าน</div>
+      <button class="close-btn" onclick="closeModal('changepw-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form onsubmit="changePassword(event)">
+        <div class="form-group">
+          <label class="form-label">รหัสผ่านปัจจุบัน</label>
+          <input type="password" class="form-input" id="cpw-current" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">รหัสผ่านใหม่</label>
+          <input type="password" class="form-input" id="cpw-new" required minlength="4">
+        </div>
+        <div class="form-group">
+          <label class="form-label">ยืนยันรหัสผ่านใหม่</label>
+          <input type="password" class="form-input" id="cpw-confirm" required minlength="4">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg">บันทึก</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Update Banner -->
+<div class="update-banner" id="update-banner">
+  <span>🔄 มีเวอร์ชันใหม่</span>
+  <button onclick="reloadForUpdate()">รีเฟรช</button>
+</div>
+
+<script>
+/* ============================================================
+ * StockQR v1.0 — Multi-user + Google Sheets sync + PWA
+ * ============================================================ */
+
+// ---------- Storage Keys ----------
+const STORAGE_KEY = 'stockqr_data_v2';
+const SESSION_KEY = 'stockqr_session_v2';
+const CONFIG_KEY = 'stockqr_config_v2';
+
+// ---------- State ----------
+let state = { products: [], movements: [], users: [] };
+let config = { apiUrl: '', mode: 'offline' /* 'offline' | 'cloud' */ };
+let session = null; // { user: {id, username, name, role}, token? }
+
+let currentTab = 'dashboard';
+let editingProductId = null;
+let editingUserId = null;
+let scanner = null;
+let scannerActive = false;
+let scanMode = 'IN';
+let pendingScanProduct = null;
+let pendingScanMode = null;
+let historyFilter = 'ALL';
+let printSelected = new Set();
+let deferredInstallPrompt = null;
+let isOnline = navigator.onLine;
+
+// ---------- Persistence ----------
+function loadAll() {
+  try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || state; } catch (e) {}
+  try { config = JSON.parse(localStorage.getItem(CONFIG_KEY)) || config; } catch (e) {}
+  try { session = JSON.parse(localStorage.getItem(SESSION_KEY)) || null; } catch (e) {}
+  if (!state.products) state.products = [];
+  if (!state.movements) state.movements = [];
+  if (!state.users) state.users = [];
+}
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function saveConfig() { localStorage.setItem(CONFIG_KEY, JSON.stringify(config)); }
+function saveSession() {
+  if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  else localStorage.removeItem(SESSION_KEY);
+}
+
+// ---------- Utilities ----------
+function uid(prefix = 'P') {
+  const ts = Date.now().toString(36).toUpperCase();
+  const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+  return `${prefix}-${ts}${rand}`;
+}
+function fmtNum(n) { return Number(n || 0).toLocaleString('th-TH'); }
+function fmtMoney(n) { return Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtDate(ts) {
+  const d = new Date(ts);
+  return d.toLocaleString('th-TH', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+function timeAgo(ts) {
+  const diff = (Date.now() - new Date(ts).getTime()) / 1000;
+  if (diff < 60) return 'เมื่อสักครู่';
+  if (diff < 3600) return `${Math.floor(diff/60)} นาทีที่แล้ว`;
+  if (diff < 86400) return `${Math.floor(diff/3600)} ชม.ที่แล้ว`;
+  return `${Math.floor(diff/86400)} วันที่แล้ว`;
+}
+function findProduct(id) { return state.products.find(p => p.id === id); }
+function findUser(id) { return state.users.find(u => u.id === id); }
+function escapeHTML(str) {
+  return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+async function sha256(text) {
+  const buf = new TextEncoder().encode(text);
+  const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ---------- API (Google Apps Script) ----------
+async function api(action, data = {}) {
+  if (!config.apiUrl) throw new Error('ยังไม่ได้ตั้งค่า API URL');
+  const body = JSON.stringify({ action, ...data });
+  const resp = await fetch(config.apiUrl, {
+    method: 'POST',
+    body,
+    redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' } // avoids preflight CORS
+  });
+  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  const json = await resp.json();
+  if (!json.ok) throw new Error(json.error || 'เกิดข้อผิดพลาด');
+  return json;
+}
+
+function setSyncStatus(s) {
+  const el = document.getElementById('sync-status');
+  el.classList.remove('online', 'offline', 'syncing');
+  el.classList.add(s);
+}
+function isCloudMode() { return config.mode === 'cloud' && !!config.apiUrl; }
+
+// ---------- Login ----------
+async function handleLogin(e) {
+  e.preventDefault();
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true;
+  btn.textContent = 'กำลังเข้าสู่ระบบ...';
+
+  try {
+    const passwordHash = await sha256(password);
+    let user = null;
+
+    if (isCloudMode()) {
+      setSyncStatus('syncing');
+      try {
+        const resp = await api('login', { username, passwordHash });
+        user = resp.user;
+        setSyncStatus('online');
+        isOnline = true;
+      } catch (err) {
+        // Fall through to local login if offline + has cached user
+        console.warn('Cloud login failed, trying local cache:', err);
+        setSyncStatus('offline');
+        const localUser = state.users.find(u =>
+          String(u.username).toLowerCase() === username.toLowerCase() &&
+          u.passwordHash === passwordHash &&
+          u.active !== false
+        );
+        if (localUser) {
+          user = { id: localUser.id, username: localUser.username, name: localUser.name, role: localUser.role };
+          showToast('⚠️ เข้าสู่ระบบแบบออฟไลน์ (ตรวจไม่พบเครือข่าย)', 'warning');
+        } else {
+          throw err;
+        }
+      }
+    } else {
+      // Offline mode
+      const localUser = state.users.find(u =>
+        String(u.username).toLowerCase() === username.toLowerCase() &&
+        u.passwordHash === passwordHash &&
+        u.active !== false
+      );
+      if (!localUser) throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+      user = { id: localUser.id, username: localUser.username, name: localUser.name, role: localUser.role };
+    }
+
+    session = { user, loginAt: Date.now() };
+    saveSession();
+    showApp();
+    showToast(`👋 ยินดีต้อนรับ ${user.name || user.username}`, 'success');
+  } catch (err) {
+    showToast('❌ ' + err.message, 'danger');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'เข้าสู่ระบบ';
+  }
+}
+
+function logout() {
+  if (!confirm('ออกจากระบบใช่หรือไม่?')) return;
+  if (scannerActive) stopScanner();
+  session = null;
+  saveSession();
+  document.getElementById('login-form').reset();
+  document.getElementById('login-screen').classList.add('active');
+  document.getElementById('app-screen').classList.remove('active');
+  document.body.classList.remove('has-app');
+  updateLoginInfo();
+}
+
+function showApp() {
+  document.getElementById('login-screen').classList.remove('active');
+  document.getElementById('app-screen').classList.add('active');
+  document.body.classList.add('has-app');
+  applyRolePermissions();
+  refreshAll();
+  // Optionally pull latest data
+  if (isCloudMode() && navigator.onLine) {
+    setTimeout(() => syncPull(true), 500);
+  }
+  // Handle URL action shortcut
+  const params = new URLSearchParams(location.search);
+  const act = params.get('action');
+  if (act === 'in') openScanner('IN');
+  else if (act === 'out') openScanner('OUT');
+}
+
+function applyRolePermissions() {
+  const isAdmin = session && session.user.role === 'admin';
+  document.querySelectorAll('.admin-only').forEach(el => {
+    el.style.display = isAdmin ? '' : 'none';
+  });
+  // Update header user
+  const u = session.user;
+  document.getElementById('user-display').innerHTML =
+    `${escapeHTML(u.name || u.username)} <span class="role-badge">${escapeHTML(u.role)}</span>`;
+  document.getElementById('profile-name').textContent = u.name || u.username;
+  document.getElementById('profile-meta').innerHTML =
+    `${escapeHTML(u.username)} · <span class="role-tag ${u.role}">${escapeHTML(u.role)}</span>`;
+  const av = document.getElementById('profile-avatar');
+  av.textContent = (u.name || u.username).charAt(0).toUpperCase();
+  av.className = 'user-avatar ' + (u.role === 'admin' ? 'admin' : '');
+}
+
+// ---------- Setup Modal ----------
+function showSetupModal() { openSetupModal(); }
+function openSetupModal() {
+  document.getElementById('setup-api-url').value = config.apiUrl || '';
+  openModal('setup-modal');
+}
+
+async function testAndSaveAPI() {
+  const url = document.getElementById('setup-api-url').value.trim();
+  if (!url) { showToast('กรุณากรอก URL', 'warning'); return; }
+  if (!url.includes('script.google.com')) {
+    if (!confirm('URL ไม่ใช่ของ Google Apps Script - ดำเนินการต่อ?')) return;
+  }
+
+  showToast('กำลังทดสอบการเชื่อมต่อ...', '');
+  try {
+    const oldUrl = config.apiUrl;
+    config.apiUrl = url;
+    const resp = await api('ping');
+    config.mode = 'cloud';
+    saveConfig();
+    closeModal('setup-modal');
+    setSyncStatus('online');
+    showToast('✓ เชื่อมต่อสำเร็จ', 'success');
+    updateLoginInfo();
+    updateSyncInfo();
+  } catch (err) {
+    showToast('❌ เชื่อมต่อไม่สำเร็จ: ' + err.message, 'danger');
+  }
+}
+
+function useOfflineMode() {
+  if (state.users.length === 0) {
+    // Bootstrap default admin
+    bootstrapDefaultAdmin();
+  }
+  config.mode = 'offline';
+  saveConfig();
+  closeModal('setup-modal');
+  setSyncStatus('offline');
+  showToast('✓ ตั้งเป็นโหมดออฟไลน์ — ใช้ admin/admin1234 ในการเข้าสู่ระบบ', 'success');
+  updateLoginInfo();
+}
+
+async function bootstrapDefaultAdmin() {
+  const passHash = await sha256('admin1234');
+  state.users.push({
+    id: 'U-DEFAULT-ADMIN',
+    username: 'admin',
+    name: 'ผู้ดูแลระบบ',
+    role: 'admin',
+    passwordHash: passHash,
+    active: true,
+    createdAt: new Date().toISOString()
+  });
+  saveState();
+}
+
+function updateLoginInfo() {
+  const info = document.getElementById('login-mode-info');
+  if (config.apiUrl) {
+    info.innerHTML = `🔗 เชื่อมต่อกับ <b>Google Sheets</b> · <a onclick="openSetupModal()">เปลี่ยน</a>`;
+  } else {
+    info.innerHTML = `📴 โหมดออฟไลน์ · <a onclick="openSetupModal()">เชื่อม Google Sheets</a>`;
+  }
+}
+
+function updateSyncInfo() {
+  const el = document.getElementById('sync-info');
+  if (isCloudMode()) {
+    el.innerHTML = `
+      <div class="info-banner success">
+        ✓ เชื่อมต่อกับ Google Sheets แล้ว<br>
+        <small style="opacity:0.7;word-break:break-all;">${escapeHTML(config.apiUrl.substring(0, 60))}...</small>
+      </div>`;
+  } else {
+    el.innerHTML = `
+      <div class="info-banner">
+        📴 ยังไม่ได้เชื่อมต่อ Google Sheets<br>
+        <small>กดปุ่มด้านล่างเพื่อตั้งค่า</small>
+      </div>`;
+  }
+}
+
+// ---------- Sync ----------
+async function syncPull(silent = false) {
+  if (!isCloudMode()) {
+    if (!silent) showToast('ยังไม่ได้เชื่อมต่อ Google Sheets', 'warning');
+    return;
+  }
+  setSyncStatus('syncing');
+  try {
+    const resp = await api('pullAll', { limit: 1000 });
+    state.products = resp.products || [];
+    state.movements = resp.movements || [];
+    if (resp.users && session.user.role === 'admin') {
+      // Merge users (preserve passwordHash from existing local cache for offline login)
+      const newUsers = resp.users.map(u => {
+        const existing = state.users.find(x => x.id === u.id);
+        return { ...u, passwordHash: existing ? existing.passwordHash : '' };
+      });
+      state.users = newUsers;
+    }
+    saveState();
+    setSyncStatus('online');
+    refreshAll();
+    if (!silent) showToast('✓ ดึงข้อมูลจาก Cloud สำเร็จ', 'success');
+  } catch (err) {
+    setSyncStatus('offline');
+    if (!silent) showToast('❌ ดึงข้อมูลไม่สำเร็จ: ' + err.message, 'danger');
+  }
+}
+
+async function syncPush() {
+  if (!isCloudMode()) { showToast('ยังไม่ได้เชื่อมต่อ Google Sheets', 'warning'); return; }
+  if (session.user.role !== 'admin') { showToast('เฉพาะ admin', 'warning'); return; }
+  if (!confirm('ส่งข้อมูลปัจจุบัน (สินค้า + ประวัติ) ขึ้น Cloud?\n(จะเขียนทับข้อมูลใน Google Sheets)')) return;
+  setSyncStatus('syncing');
+  try {
+    await api('pushAll', { products: state.products, movements: state.movements });
+    setSyncStatus('online');
+    showToast('✓ ส่งข้อมูลขึ้น Cloud สำเร็จ', 'success');
+  } catch (err) {
+    setSyncStatus('offline');
+    showToast('❌ ส่งข้อมูลไม่สำเร็จ: ' + err.message, 'danger');
+  }
+}
+
+// ---------- Tabs ----------
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.getElementById('fab-add').style.display = (tab === 'products' && session.user.role === 'admin') ? 'flex' : 'none';
+  if (tab === 'dashboard') renderDashboard();
+  if (tab === 'products') renderProducts();
+  if (tab === 'print') renderPrintList();
+  if (tab === 'history') renderHistory();
+  if (tab === 'more') { updateSyncInfo(); renderUsers(); }
+  if (tab !== 'scan' && scannerActive) stopScanner();
+}
+
+function refreshAll() {
+  if (currentTab === 'dashboard') renderDashboard();
+  if (currentTab === 'products') renderProducts();
+  if (currentTab === 'print') renderPrintList();
+  if (currentTab === 'history') renderHistory();
+  if (currentTab === 'more') { updateSyncInfo(); renderUsers(); }
+}
+
+// ---------- Dashboard ----------
+function renderDashboard() {
+  const total = state.products.length;
+  const totalQty = state.products.reduce((s, p) => s + (Number(p.stock) || 0), 0);
+  const lowStock = state.products.filter(p => p.stock > 0 && p.stock <= (p.minStock || 0));
+  const outStock = state.products.filter(p => (p.stock || 0) <= 0);
+  document.getElementById('stat-total').textContent = fmtNum(total);
+  document.getElementById('stat-qty').textContent = fmtNum(totalQty);
+  document.getElementById('stat-low').textContent = fmtNum(lowStock.length);
+  document.getElementById('stat-out').textContent = fmtNum(outStock.length);
+
+  const recent = [...state.movements].slice(-5).reverse();
+  const recentEl = document.getElementById('recent-history');
+  recentEl.innerHTML = recent.length === 0
+    ? '<div class="empty-state"><div class="icon">📭</div>ยังไม่มีการเคลื่อนไหว</div>'
+    : recent.map(m => historyItemHTML(m)).join('');
+
+  const lowList = [...outStock, ...lowStock].slice(0, 8);
+  document.getElementById('low-stock-list').innerHTML = lowList.length === 0
+    ? '<div class="empty-state"><div class="icon">✅</div>สต๊อกเพียงพอทุกรายการ</div>'
+    : lowList.map(p => productItemHTML(p)).join('');
+}
+
+// ---------- Products ----------
+function renderProducts() {
+  const search = document.getElementById('search-product').value.toLowerCase().trim();
+  const activeChip = document.querySelector('#category-filter .filter-chip.active');
+  const cat = activeChip ? activeChip.dataset.cat : 'ALL';
+
+  const categories = [...new Set(state.products.map(p => p.category).filter(Boolean))];
+  const filter = document.getElementById('category-filter');
+  filter.innerHTML =
+    `<button class="filter-chip ${cat==='ALL'?'active':''}" data-cat="ALL" onclick="filterCat(this)">ทั้งหมด</button>` +
+    categories.map(c => `<button class="filter-chip ${cat===c?'active':''}" data-cat="${escapeHTML(c)}" onclick="filterCat(this)">${escapeHTML(c)}</button>`).join('');
+  document.getElementById('category-list').innerHTML = categories.map(c => `<option value="${escapeHTML(c)}">`).join('');
+
+  let list = [...state.products];
+  if (cat !== 'ALL') list = list.filter(p => p.category === cat);
+  if (search) list = list.filter(p =>
+    String(p.name).toLowerCase().includes(search) ||
+    String(p.id).toLowerCase().includes(search) ||
+    String(p.category || '').toLowerCase().includes(search)
+  );
+  list.sort((a, b) => String(a.name).localeCompare(String(b.name), 'th'));
+
+  document.getElementById('product-list').innerHTML = list.length === 0
+    ? '<div class="empty-state"><div class="icon">📦</div>ไม่มีสินค้า</div>'
+    : list.map(p => productItemHTML(p)).join('');
+}
+
+function filterCat(btn) {
+  document.querySelectorAll('#category-filter .filter-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderProducts();
+}
+
+function productItemHTML(p) {
+  const stockClass = (p.stock <= 0) ? 'out' : (p.stock <= (p.minStock||0) ? 'low' : '');
+  const stockBadge = (p.stock <= 0) ? '<span class="badge danger">หมด</span>' :
+    (p.stock <= (p.minStock||0) ? '<span class="badge warn">ใกล้หมด</span>' : '');
+  const icon = (String(p.category || p.name || '?').slice(0, 1)).toUpperCase();
+  return `
+    <div class="product-item" onclick="openProductForm('${escapeHTML(p.id)}')">
+      <div class="product-thumb">${escapeHTML(icon)}</div>
+      <div class="product-info">
+        <div class="product-name">${escapeHTML(p.name)}</div>
+        <div class="product-meta">
+          ${p.category ? `<span class="badge">${escapeHTML(p.category)}</span>` : ''}
+          ${stockBadge}
+          <span>฿${fmtMoney(p.price)}</span>
+        </div>
+      </div>
+      <div class="product-stock">
+        <div class="stock-num ${stockClass}">${fmtNum(p.stock)}</div>
+        <div class="stock-unit">${escapeHTML(p.unit || 'ชิ้น')}</div>
+      </div>
+    </div>`;
+}
+
+document.addEventListener('input', (e) => {
+  if (e.target && e.target.id === 'search-product') renderProducts();
+});
+
+// ---------- Product Form ----------
+function openProductForm(id = null) {
+  if (!id && session.user.role !== 'admin') {
+    showToast('เฉพาะ admin เท่านั้นที่เพิ่มสินค้าได้', 'warning');
+    return;
+  }
+  editingProductId = id;
+  const form = document.getElementById('product-form');
+  form.reset();
+  document.getElementById('product-id').value = '';
+  document.getElementById('product-actions').hidden = true;
+
+  if (id) {
+    const p = findProduct(id);
+    if (!p) return;
+    document.getElementById('product-modal-title').textContent = (session.user.role === 'admin') ? 'แก้ไขสินค้า' : 'รายละเอียดสินค้า';
+    document.getElementById('product-id').value = p.id;
+    document.getElementById('product-name').value = p.name || '';
+    document.getElementById('product-category').value = p.category || '';
+    document.getElementById('product-price').value = p.price || '';
+    document.getElementById('product-cost').value = p.cost || '';
+    document.getElementById('product-stock').value = p.stock || 0;
+    document.getElementById('product-min').value = p.minStock || 5;
+    document.getElementById('product-unit').value = p.unit || 'ชิ้น';
+    document.getElementById('product-actions').hidden = false;
+    // Disable inputs for non-admin
+    if (session.user.role !== 'admin') {
+      ['product-name','product-category','product-price','product-cost','product-stock','product-min','product-unit'].forEach(i => {
+        document.getElementById(i).readOnly = true;
+      });
+      document.querySelector('#product-form button[type=submit]').style.display = 'none';
+    } else {
+      ['product-name','product-category','product-price','product-cost','product-stock','product-min','product-unit'].forEach(i => {
+        document.getElementById(i).readOnly = false;
+      });
+      document.querySelector('#product-form button[type=submit]').style.display = '';
+    }
+  } else {
+    document.getElementById('product-modal-title').textContent = 'เพิ่มสินค้าใหม่';
+    document.getElementById('product-stock').value = 0;
+    document.getElementById('product-min').value = 5;
+    document.getElementById('product-unit').value = 'ชิ้น';
+    ['product-name','product-category','product-price','product-cost','product-stock','product-min','product-unit'].forEach(i => {
+      document.getElementById(i).readOnly = false;
+    });
+    document.querySelector('#product-form button[type=submit]').style.display = '';
+  }
+  openModal('product-modal');
+}
+
+async function saveProduct(e) {
+  e.preventDefault();
+  if (session.user.role !== 'admin') return;
+  const id = document.getElementById('product-id').value;
+  const data = {
+    name: document.getElementById('product-name').value.trim(),
+    category: document.getElementById('product-category').value.trim(),
+    price: parseFloat(document.getElementById('product-price').value) || 0,
+    cost: parseFloat(document.getElementById('product-cost').value) || 0,
+    stock: parseInt(document.getElementById('product-stock').value) || 0,
+    minStock: parseInt(document.getElementById('product-min').value) || 0,
+    unit: document.getElementById('product-unit').value.trim() || 'ชิ้น',
+  };
+  if (!data.name) return;
+
+  let product;
+  if (id) {
+    product = findProduct(id);
+    if (!product) return;
+    Object.assign(product, data);
+    product.updatedAt = new Date().toISOString();
+  } else {
+    product = { id: uid('P'), ...data, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    state.products.push(product);
+    if (product.stock > 0) {
+      state.movements.push({
+        id: uid('M'), productId: product.id, productName: product.name, type: 'IN',
+        quantity: product.stock, balance: product.stock,
+        note: 'สต๊อกเริ่มต้น',
+        userId: session.user.id, username: session.user.username,
+        timestamp: new Date().toISOString()
+      });
+    }
+  }
+  saveState();
+  closeModal('product-modal');
+  showToast(id ? '✓ แก้ไขสินค้าเรียบร้อย' : '✓ เพิ่มสินค้าเรียบร้อย', 'success');
+  refreshAll();
+
+  // Push to cloud
+  if (isCloudMode()) {
+    setSyncStatus('syncing');
+    try {
+      await api('saveProduct', { product });
+      if (!id && product.stock > 0) {
+        await api('addMovement', {
+          movement: state.movements[state.movements.length - 1]
+        });
+      }
+      setSyncStatus('online');
+    } catch (err) {
+      setSyncStatus('offline');
+      console.warn('Cloud sync failed:', err);
+    }
+  }
+}
+
+async function deleteProductCurrent() {
+  const id = document.getElementById('product-id').value;
+  if (!id || session.user.role !== 'admin') return;
+  const p = findProduct(id);
+  if (!p) return;
+  if (!confirm(`ลบสินค้า "${p.name}" ใช่หรือไม่?\n(ประวัติจะยังถูกเก็บ)`)) return;
+  state.products = state.products.filter(x => x.id !== id);
+  saveState();
+  closeModal('product-modal');
+  showToast('🗑️ ลบสินค้าเรียบร้อย', 'success');
+  refreshAll();
+  if (isCloudMode()) {
+    setSyncStatus('syncing');
+    try { await api('deleteProduct', { id }); setSyncStatus('online'); }
+    catch (e) { setSyncStatus('offline'); }
+  }
+}
+
+function viewProductQR() {
+  const id = document.getElementById('product-id').value;
+  if (!id) return;
+  const p = findProduct(id);
+  if (!p) return;
+  showQR(p);
+}
+
+function showQR(p) {
+  document.getElementById('qr-product-name').textContent = p.name;
+  document.getElementById('qr-product-id').textContent = p.id;
+  const target = document.getElementById('qr-display');
+  target.innerHTML = '';
+  new QRCode(target, {
+    text: 'STOCKQR:' + p.id,
+    width: 200,
+    height: 200,
+    correctLevel: QRCode.CorrectLevel.M
+  });
+  openModal('qr-modal');
+}
+
+// ---------- Modal ----------
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+document.querySelectorAll('.modal').forEach(m => {
+  m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('active'); });
+});
+
+// ---------- Scanner ----------
+function setScanMode(mode) {
+  scanMode = mode;
+  document.getElementById('mode-in-btn').classList.toggle('active', mode === 'IN');
+  document.getElementById('mode-out-btn').classList.toggle('active', mode === 'OUT');
+}
+
+function openScanner(mode) {
+  setScanMode(mode);
+  switchTab('scan');
+  setTimeout(() => { if (!scannerActive) toggleScanner(); }, 300);
+}
+
+function toggleScanner() {
+  if (scannerActive) stopScanner();
+  else startScanner();
+}
+
+function startScanner() {
+  if (!scanner) scanner = new Html5Qrcode('qr-reader');
+  document.getElementById('scanner-toggle').textContent = '⏹️ หยุดสแกน';
+  scannerActive = true;
+  scanner.start(
+    { facingMode: 'environment' },
+    { fps: 10, qrbox: { width: 240, height: 240 }, aspectRatio: 1.0 },
+    (decodedText) => onScan(decodedText),
+    () => {}
+  ).catch(err => {
+    console.error(err);
+    showToast('❌ ไม่สามารถเปิดกล้อง: ' + err.message, 'danger');
+    scannerActive = false;
+    document.getElementById('scanner-toggle').textContent = '▶️ เริ่มสแกน';
+  });
+}
+
+function stopScanner() {
+  if (scanner && scannerActive) {
+    scanner.stop().then(() => { try { scanner.clear(); } catch(e){} }).catch(() => {});
+  }
+  scannerActive = false;
+  const btn = document.getElementById('scanner-toggle');
+  if (btn) btn.textContent = '▶️ เริ่มสแกน';
+}
+
+let lastScanTime = 0;
+function onScan(decodedText) {
+  const now = Date.now();
+  if (now - lastScanTime < 1500) return;
+  lastScanTime = now;
+
+  let id = decodedText;
+  if (id.startsWith('STOCKQR:')) id = id.substring(8);
+  const p = findProduct(id);
+  if (!p) {
+    showToast('❌ ไม่พบสินค้านี้: ' + id, 'danger');
+    return;
+  }
+
+  // Beep
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = 880;
+    osc.connect(gain); gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+    osc.start(); osc.stop(ctx.currentTime + 0.15);
+  } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate(80);
+
+  pendingScanProduct = p;
+  pendingScanMode = scanMode;
+  showQtyModal(p, scanMode);
+}
+
+function showQtyModal(p, mode) {
+  document.getElementById('qty-modal-title').textContent = mode === 'IN' ? '📥 รับเข้าสต๊อก' : '📤 นำออกสต๊อก';
+  document.getElementById('qty-product-info').innerHTML = `
+    <div class="scan-result ${mode.toLowerCase()}">
+      <h3>${mode === 'IN' ? 'รับเข้า' : 'นำออก'}</h3>
+      <div class="name">${escapeHTML(p.name)}</div>
+      <div class="stock-info">
+        <span>คงเหลือ: <b>${fmtNum(p.stock)} ${escapeHTML(p.unit)}</b></span>
+        <span>${escapeHTML(p.id)}</span>
+      </div>
+    </div>`;
+  document.getElementById('qty-input').value = 1;
+  document.getElementById('qty-note').value = '';
+  const btn = document.getElementById('qty-confirm-btn');
+  btn.className = 'btn btn-block btn-lg ' + (mode === 'IN' ? 'btn-success' : 'btn-danger');
+  btn.textContent = mode === 'IN' ? '✓ รับเข้าสต๊อก' : '✓ นำออกสต๊อก';
+  openModal('qty-modal');
+}
+
+function adjustQty(delta) {
+  const input = document.getElementById('qty-input');
+  input.value = Math.max(1, (parseInt(input.value) || 0) + delta);
+}
+
+async function confirmQty() {
+  const qty = parseInt(document.getElementById('qty-input').value) || 0;
+  if (qty <= 0) { showToast('กรุณาระบุจำนวน', 'warning'); return; }
+  const note = document.getElementById('qty-note').value.trim();
+  const p = pendingScanProduct;
+  if (!p) return;
+
+  if (pendingScanMode === 'OUT' && qty > p.stock) {
+    if (!confirm(`สต๊อกมี ${p.stock} แต่นำออก ${qty}\nดำเนินการต่อ? (สต๊อกจะติดลบ)`)) return;
+  }
+
+  const change = pendingScanMode === 'IN' ? qty : -qty;
+  p.stock = (p.stock || 0) + change;
+  p.updatedAt = new Date().toISOString();
+
+  const movement = {
+    id: uid('M'), productId: p.id, productName: p.name,
+    type: pendingScanMode, quantity: qty, balance: p.stock,
+    note: note || (pendingScanMode === 'IN' ? 'รับเข้าสต๊อก' : 'นำออกสต๊อก'),
+    userId: session.user.id, username: session.user.username,
+    timestamp: new Date().toISOString()
+  };
+  state.movements.push(movement);
+  saveState();
+  closeModal('qty-modal');
+  showToast(`${pendingScanMode === 'IN' ? '📥 รับเข้า' : '📤 นำออก'} ${escapeHTML(p.name)} ${qty} ${escapeHTML(p.unit)} (คงเหลือ ${p.stock})`, 'success');
+  refreshAll();
+  pendingScanProduct = null;
+
+  if (isCloudMode()) {
+    setSyncStatus('syncing');
+    try {
+      await api('addMovement', { movement });
+      setSyncStatus('online');
+    } catch (err) {
+      setSyncStatus('offline');
+      console.warn('Cloud sync of movement failed:', err);
+    }
+  }
+}
+
+// ---------- History ----------
+function historyItemHTML(m) {
+  const p = findProduct(m.productId);
+  const name = m.productName || (p ? p.name : '(ลบแล้ว)');
+  const userInfo = m.username ? ` · ${escapeHTML(m.username)}` : '';
+  return `
+    <div class="history-item">
+      <div class="history-icon ${String(m.type).toLowerCase()}">${m.type === 'IN' ? '↓' : '↑'}</div>
+      <div class="history-info">
+        <div class="history-name">${escapeHTML(name)}</div>
+        <div class="history-time">${timeAgo(m.timestamp)}${userInfo} · ${escapeHTML(m.note || '')} · คงเหลือ ${fmtNum(m.balance)}</div>
+      </div>
+      <div class="history-qty ${String(m.type).toLowerCase()}">${m.type === 'IN' ? '+' : '−'}${fmtNum(m.quantity)}</div>
+    </div>`;
+}
+
+function renderHistory() {
+  let list = [...state.movements].reverse();
+  if (historyFilter !== 'ALL') list = list.filter(m => m.type === historyFilter);
+  document.getElementById('history-list').innerHTML = list.length === 0
+    ? '<div class="empty-state"><div class="icon">📭</div>ยังไม่มีประวัติ</div>'
+    : list.map(m => historyItemHTML(m)).join('');
+}
+
+function filterHistory(type, btn) {
+  historyFilter = type;
+  btn.parentElement.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderHistory();
+}
+
+// ---------- Print QR ----------
+function renderPrintList() {
+  const el = document.getElementById('print-product-list');
+  if (state.products.length === 0) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">📦</div>ไม่มีสินค้า</div>';
+    return;
+  }
+  el.innerHTML = state.products.map(p => `
+    <label class="checkbox-row">
+      <input type="checkbox" class="print-check" data-id="${escapeHTML(p.id)}" ${printSelected.has(p.id) ? 'checked' : ''} onchange="togglePrintSelect('${escapeHTML(p.id)}', this.checked)">
+      <span>${escapeHTML(p.name)} <span class="badge">${escapeHTML(p.id)}</span></span>
+    </label>`).join('');
+}
+
+function togglePrintSelect(id, checked) {
+  if (checked) printSelected.add(id);
+  else printSelected.delete(id);
+}
+
+function selectAllPrint(all) {
+  if (all) state.products.forEach(p => printSelected.add(p.id));
+  else printSelected.clear();
+  renderPrintList();
+}
+
+function printSelectedQR() {
+  if (printSelected.size === 0) { showToast('กรุณาเลือกสินค้าอย่างน้อย 1 รายการ', 'warning'); return; }
+  const grid = document.getElementById('print-qr-grid');
+  grid.innerHTML = '';
+  state.products.filter(p => printSelected.has(p.id)).forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'qr-card';
+    const qrBox = document.createElement('div');
+    card.appendChild(qrBox);
+    const name = document.createElement('div');
+    name.className = 'qr-name';
+    name.textContent = p.name;
+    card.appendChild(name);
+    const idDiv = document.createElement('div');
+    idDiv.className = 'qr-id';
+    idDiv.textContent = p.id;
+    card.appendChild(idDiv);
+    grid.appendChild(card);
+    new QRCode(qrBox, { text: 'STOCKQR:' + p.id, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M });
+  });
+  document.getElementById('print-area').style.display = 'block';
+  setTimeout(() => window.print(), 300);
+}
+
+function printSingleQR() {
+  const id = document.getElementById('qr-product-id').textContent;
+  printSelected.clear();
+  printSelected.add(id);
+  closeModal('qr-modal');
+  switchTab('print');
+  setTimeout(printSelectedQR, 200);
+}
+
+// ---------- Users (admin only) ----------
+function renderUsers() {
+  if (!session || session.user.role !== 'admin') return;
+  const list = document.getElementById('users-list');
+  if (state.users.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="icon">👤</div>ยังไม่มีผู้ใช้</div>';
+    return;
+  }
+  list.innerHTML = state.users.map(u => `
+    <div class="user-row" onclick="openUserForm('${escapeHTML(u.id)}')" style="cursor:pointer;">
+      <div class="user-avatar ${u.role === 'admin' ? 'admin' : ''}">${escapeHTML((u.name || u.username || '?').charAt(0).toUpperCase())}</div>
+      <div class="user-info">
+        <div class="user-name">${escapeHTML(u.name || u.username)}</div>
+        <div class="user-meta">${escapeHTML(u.username)} · <span class="role-tag ${u.role}">${escapeHTML(u.role)}</span> ${u.active === false ? '· <span class="badge danger">ระงับ</span>' : ''}</div>
+      </div>
+    </div>`).join('');
+}
+
+function openUserForm(id = null) {
+  if (session.user.role !== 'admin') return;
+  editingUserId = id;
+  document.getElementById('user-form').reset();
+  document.getElementById('user-edit-id').value = '';
+  if (id) {
+    const u = findUser(id);
+    if (!u) return;
+    document.getElementById('user-modal-title').textContent = 'แก้ไขผู้ใช้';
+    document.getElementById('user-edit-id').value = u.id;
+    document.getElementById('user-username').value = u.username;
+    document.getElementById('user-name').value = u.name || '';
+    document.getElementById('user-role').value = u.role;
+    document.getElementById('user-pw-hint').textContent = '(เว้นว่างถ้าไม่เปลี่ยน)';
+    document.getElementById('user-delete-btn').style.display = (u.id === session.user.id) ? 'none' : '';
+  } else {
+    document.getElementById('user-modal-title').textContent = 'เพิ่มผู้ใช้';
+    document.getElementById('user-pw-hint').textContent = '*';
+    document.getElementById('user-delete-btn').style.display = 'none';
+  }
+  openModal('user-modal');
+}
+
+async function saveUser(e) {
+  e.preventDefault();
+  if (session.user.role !== 'admin') return;
+  const id = document.getElementById('user-edit-id').value;
+  const username = document.getElementById('user-username').value.trim();
+  const name = document.getElementById('user-name').value.trim();
+  const role = document.getElementById('user-role').value;
+  const password = document.getElementById('user-password').value;
+
+  if (!username) return;
+  // Check duplicate
+  const dupe = state.users.find(u => String(u.username).toLowerCase() === username.toLowerCase() && u.id !== id);
+  if (dupe) { showToast('ชื่อผู้ใช้นี้มีอยู่แล้ว', 'warning'); return; }
+
+  let user;
+  if (id) {
+    user = findUser(id);
+    if (!user) return;
+    user.username = username; user.name = name; user.role = role;
+    if (password) user.passwordHash = await sha256(password);
+  } else {
+    if (!password) { showToast('กรุณาตั้งรหัสผ่าน', 'warning'); return; }
+    user = {
+      id: uid('U'), username, name, role,
+      passwordHash: await sha256(password),
+      active: true,
+      createdAt: new Date().toISOString()
+    };
+    state.users.push(user);
+  }
+  saveState();
+  closeModal('user-modal');
+  showToast(id ? '✓ แก้ไขผู้ใช้เรียบร้อย' : '✓ เพิ่มผู้ใช้เรียบร้อย', 'success');
+  renderUsers();
+
+  if (isCloudMode()) {
+    setSyncStatus('syncing');
+    try {
+      await api('saveUser', { user: { ...user, password: password || undefined } });
+      setSyncStatus('online');
+    } catch (err) {
+      setSyncStatus('offline');
+      showToast('⚠️ บันทึกในเครื่องแล้ว แต่ sync cloud ไม่สำเร็จ', 'warning');
+    }
+  }
+}
+
+async function deleteUserCurrent() {
+  const id = document.getElementById('user-edit-id').value;
+  if (!id || session.user.role !== 'admin') return;
+  if (id === session.user.id) { showToast('ไม่สามารถลบตัวเองได้', 'warning'); return; }
+  const u = findUser(id);
+  if (!u) return;
+  if (!confirm(`ลบผู้ใช้ "${u.username}" ใช่หรือไม่?`)) return;
+  state.users = state.users.filter(x => x.id !== id);
+  saveState();
+  closeModal('user-modal');
+  showToast('🗑️ ลบผู้ใช้เรียบร้อย', 'success');
+  renderUsers();
+  if (isCloudMode()) {
+    setSyncStatus('syncing');
+    try { await api('deleteUser', { id }); setSyncStatus('online'); }
+    catch (e) { setSyncStatus('offline'); }
+  }
+}
+
+// ---------- Change Password ----------
+function openChangePassword() {
+  document.getElementById('cpw-current').value = '';
+  document.getElementById('cpw-new').value = '';
+  document.getElementById('cpw-confirm').value = '';
+  openModal('changepw-modal');
+}
+
+async function changePassword(e) {
+  e.preventDefault();
+  const cur = document.getElementById('cpw-current').value;
+  const newP = document.getElementById('cpw-new').value;
+  const conf = document.getElementById('cpw-confirm').value;
+  if (newP !== conf) { showToast('รหัสผ่านใหม่ไม่ตรงกัน', 'warning'); return; }
+  const curHash = await sha256(cur);
+  // Check current
+  const me = findUser(session.user.id);
+  if (!me || me.passwordHash !== curHash) { showToast('รหัสผ่านปัจจุบันไม่ถูกต้อง', 'danger'); return; }
+  me.passwordHash = await sha256(newP);
+  saveState();
+  closeModal('changepw-modal');
+  showToast('✓ เปลี่ยนรหัสผ่านเรียบร้อย', 'success');
+  if (isCloudMode()) {
+    try { await api('saveUser', { user: { ...me, password: newP } }); }
+    catch (e) { showToast('⚠️ Sync cloud ไม่สำเร็จ — รหัสใหม่ใช้ได้เฉพาะเครื่องนี้', 'warning'); }
+  }
+}
+
+// ---------- Excel Export ----------
+function exportInventory() {
+  if (state.products.length === 0) { showToast('ยังไม่มีสินค้า', 'warning'); return; }
+  const rows = state.products.map(p => ({
+    'รหัสสินค้า': p.id, 'ชื่อสินค้า': p.name, 'หมวดหมู่': p.category || '',
+    'หน่วย': p.unit || 'ชิ้น', 'ราคาขาย': p.price || 0, 'ทุน': p.cost || 0,
+    'สต๊อกคงเหลือ': p.stock || 0, 'จุดสั่งซื้อ': p.minStock || 0,
+    'มูลค่าสต๊อก': (p.stock||0)*(p.cost||0),
+    'สถานะ': (p.stock <= 0) ? 'หมด' : (p.stock <= (p.minStock||0) ? 'ใกล้หมด' : 'ปกติ')
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [{wch:18},{wch:30},{wch:15},{wch:8},{wch:10},{wch:10},{wch:12},{wch:10},{wch:14},{wch:10}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'สต๊อก');
+  XLSX.writeFile(wb, `inventory_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('✓ ส่งออกสต๊อกเรียบร้อย', 'success');
+}
+
+function exportHistory() {
+  if (state.movements.length === 0) { showToast('ยังไม่มีประวัติ', 'warning'); return; }
+  const rows = state.movements.map(m => {
+    const p = findProduct(m.productId);
+    return {
+      'วันที่': fmtDate(m.timestamp), 'รหัสสินค้า': m.productId,
+      'ชื่อสินค้า': m.productName || (p ? p.name : '(ลบแล้ว)'),
+      'ประเภท': m.type === 'IN' ? 'รับเข้า' : 'นำออก',
+      'จำนวน': m.quantity, 'คงเหลือ': m.balance,
+      'ผู้ทำรายการ': m.username || '', 'หมายเหตุ': m.note || ''
+    };
+  });
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [{wch:20},{wch:18},{wch:30},{wch:10},{wch:10},{wch:10},{wch:15},{wch:25}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'ประวัติ');
+  XLSX.writeFile(wb, `history_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('✓ ส่งออกประวัติเรียบร้อย', 'success');
+}
+
+function exportLowStock() {
+  const list = state.products.filter(p => p.stock <= (p.minStock || 0));
+  if (list.length === 0) { showToast('ไม่มีสินค้าใกล้หมด', 'warning'); return; }
+  const rows = list.map(p => ({
+    'รหัสสินค้า': p.id, 'ชื่อสินค้า': p.name, 'หมวดหมู่': p.category || '',
+    'คงเหลือ': p.stock, 'จุดสั่งซื้อ': p.minStock,
+    'แนะนำสั่งเพิ่ม': Math.max(0, (p.minStock||0)*2 - (p.stock||0)),
+    'สถานะ': (p.stock <= 0) ? 'หมด' : 'ใกล้หมด'
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [{wch:18},{wch:30},{wch:15},{wch:10},{wch:10},{wch:14},{wch:10}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'ใกล้หมด');
+  XLSX.writeFile(wb, `low_stock_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('✓ ส่งออกรายงานเรียบร้อย', 'success');
+}
+
+function exportAll() {
+  const wb = XLSX.utils.book_new();
+  if (state.products.length > 0) {
+    const inv = state.products.map(p => ({
+      'รหัสสินค้า': p.id, 'ชื่อสินค้า': p.name, 'หมวดหมู่': p.category || '',
+      'หน่วย': p.unit || 'ชิ้น', 'ราคาขาย': p.price || 0, 'ทุน': p.cost || 0,
+      'สต๊อกคงเหลือ': p.stock || 0, 'จุดสั่งซื้อ': p.minStock || 0,
+      'มูลค่าสต๊อก': (p.stock||0)*(p.cost||0),
+      'สถานะ': (p.stock <= 0) ? 'หมด' : (p.stock <= (p.minStock||0) ? 'ใกล้หมด' : 'ปกติ')
+    }));
+    const ws1 = XLSX.utils.json_to_sheet(inv);
+    ws1['!cols'] = [{wch:18},{wch:30},{wch:15},{wch:8},{wch:10},{wch:10},{wch:12},{wch:10},{wch:14},{wch:10}];
+    XLSX.utils.book_append_sheet(wb, ws1, 'สต๊อก');
+  }
+  if (state.movements.length > 0) {
+    const hist = state.movements.map(m => ({
+      'วันที่': fmtDate(m.timestamp), 'รหัสสินค้า': m.productId,
+      'ชื่อสินค้า': m.productName || '',
+      'ประเภท': m.type === 'IN' ? 'รับเข้า' : 'นำออก',
+      'จำนวน': m.quantity, 'คงเหลือ': m.balance,
+      'ผู้ทำรายการ': m.username || '', 'หมายเหตุ': m.note || ''
+    }));
+    const ws2 = XLSX.utils.json_to_sheet(hist);
+    ws2['!cols'] = [{wch:20},{wch:18},{wch:30},{wch:10},{wch:10},{wch:10},{wch:15},{wch:25}];
+    XLSX.utils.book_append_sheet(wb, ws2, 'ประวัติ');
+  }
+  const low = state.products.filter(p => p.stock <= (p.minStock || 0));
+  if (low.length > 0) {
+    const rows = low.map(p => ({
+      'รหัสสินค้า': p.id, 'ชื่อสินค้า': p.name, 'หมวดหมู่': p.category || '',
+      'คงเหลือ': p.stock, 'จุดสั่งซื้อ': p.minStock,
+      'แนะนำสั่งเพิ่ม': Math.max(0, (p.minStock||0)*2 - (p.stock||0)),
+      'สถานะ': (p.stock <= 0) ? 'หมด' : 'ใกล้หมด'
+    }));
+    const ws3 = XLSX.utils.json_to_sheet(rows);
+    ws3['!cols'] = [{wch:18},{wch:30},{wch:15},{wch:10},{wch:10},{wch:14},{wch:10}];
+    XLSX.utils.book_append_sheet(wb, ws3, 'ใกล้หมด');
+  }
+  const totalQty = state.products.reduce((s,p)=>s+(p.stock||0),0);
+  const totalValue = state.products.reduce((s,p)=>s+(p.stock||0)*(p.cost||0),0);
+  const summary = [
+    {'รายการ':'จำนวนสินค้าทั้งหมด','ค่า': state.products.length},
+    {'รายการ':'สต๊อกรวม (ชิ้น)','ค่า': totalQty},
+    {'รายการ':'มูลค่าสต๊อกรวม','ค่า': totalValue.toFixed(2)},
+    {'รายการ':'สินค้าใกล้หมด','ค่า': state.products.filter(p=>p.stock>0&&p.stock<=(p.minStock||0)).length},
+    {'รายการ':'สินค้าหมด','ค่า': state.products.filter(p=>(p.stock||0)<=0).length},
+    {'รายการ':'จำนวนการเคลื่อนไหว','ค่า': state.movements.length},
+    {'รายการ':'วันที่ส่งออก','ค่า': fmtDate(Date.now())},
+    {'รายการ':'ผู้ส่งออก','ค่า': session.user.username}
+  ];
+  const ws4 = XLSX.utils.json_to_sheet(summary);
+  ws4['!cols'] = [{wch:30},{wch:25}];
+  XLSX.utils.book_append_sheet(wb, ws4, 'สรุป');
+  if (wb.SheetNames.length === 0) { showToast('ยังไม่มีข้อมูล', 'warning'); return; }
+  XLSX.writeFile(wb, `stockqr_full_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('✓ ส่งออกข้อมูลทั้งหมดเรียบร้อย', 'success');
+}
+
+// ---------- Backup / Restore ----------
+function backupJSON() {
+  const blob = new Blob([JSON.stringify({ state, config: { ...config, apiUrl: '[redacted]' } }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `stockqr_backup_${new Date().toISOString().slice(0,10)}.json`; a.click();
+  URL.revokeObjectURL(url);
+  showToast('✓ สำรองข้อมูลเรียบร้อย', 'success');
+}
+
+function restoreJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      const newState = data.state || data;
+      if (!newState.products || !Array.isArray(newState.products)) throw new Error('รูปแบบไฟล์ไม่ถูกต้อง');
+      if (!confirm(`กู้คืน (สินค้า ${newState.products.length} · ประวัติ ${(newState.movements||[]).length} · ผู้ใช้ ${(newState.users||[]).length})?`)) return;
+      state = {
+        products: newState.products,
+        movements: newState.movements || [],
+        users: newState.users && newState.users.length > 0 ? newState.users : state.users
+      };
+      saveState();
+      refreshAll();
+      showToast('✓ กู้คืนเรียบร้อย', 'success');
+    } catch (err) {
+      showToast('❌ ไฟล์ไม่ถูกต้อง: ' + err.message, 'danger');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function resetAll() {
+  if (!confirm('ลบข้อมูลทั้งหมดออกจากเครื่อง? (ไม่กระทบ Google Sheets)')) return;
+  if (!confirm('ยืนยันอีกครั้ง — ลบทั้งหมดออกอย่างถาวร?')) return;
+  state = { products: [], movements: [], users: state.users };
+  saveState();
+  showToast('🗑️ ล้างข้อมูลเรียบร้อย', 'success');
+  refreshAll();
+}
+
+// ---------- Demo Data ----------
+async function loadDemoData() {
+  if (session.user.role !== 'admin') { showToast('เฉพาะ admin', 'warning'); return; }
+  if (state.products.length > 0) {
+    if (!confirm('มีข้อมูลอยู่แล้ว — เพิ่มข้อมูลตัวอย่างเข้าไปด้วย?')) return;
+  }
+  const demo = [
+    { name: 'น้ำดื่ม Crystal 600ml', category: 'เครื่องดื่ม', price: 7, cost: 4, stock: 48, minStock: 12, unit: 'ขวด' },
+    { name: 'น้ำอัดลม Coke 325ml', category: 'เครื่องดื่ม', price: 15, cost: 10, stock: 24, minStock: 12, unit: 'กระป๋อง' },
+    { name: 'นมจืด Foremost 200ml', category: 'เครื่องดื่ม', price: 12, cost: 8, stock: 4, minStock: 6, unit: 'กล่อง' },
+    { name: 'มาม่าหมูสับ', category: 'บะหมี่', price: 7, cost: 5, stock: 30, minStock: 10, unit: 'ซอง' },
+    { name: 'มาม่าต้มยำกุ้ง', category: 'บะหมี่', price: 7, cost: 5, stock: 0, minStock: 10, unit: 'ซอง' },
+    { name: 'เลย์รสครีมเปรี้ยว 50g', category: 'ขนม', price: 25, cost: 18, stock: 18, minStock: 8, unit: 'ห่อ' },
+    { name: 'ทวิสตี้บาร์บีคิว', category: 'ขนม', price: 10, cost: 7, stock: 22, minStock: 8, unit: 'ห่อ' },
+    { name: 'ขนมปังฟาร์มเฮ้าส์', category: 'เบเกอรี่', price: 25, cost: 18, stock: 8, minStock: 5, unit: 'แถว' },
+    { name: 'ไข่ไก่ เบอร์ 2 (10 ฟอง)', category: 'อาหารสด', price: 50, cost: 38, stock: 12, minStock: 5, unit: 'แพ็ค' },
+    { name: 'แชมพู Sunsilk 70ml', category: 'ของใช้', price: 35, cost: 25, stock: 15, minStock: 5, unit: 'ขวด' },
+    { name: 'กระดาษทิชชู Cellox', category: 'ของใช้', price: 20, cost: 14, stock: 3, minStock: 5, unit: 'ห่อ' },
+    { name: 'หน้ากากอนามัย 50 ชิ้น', category: 'ของใช้', price: 80, cost: 60, stock: 6, minStock: 3, unit: 'กล่อง' }
+  ];
+  for (const d of demo) {
+    const p = { id: uid('P'), ...d, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    state.products.push(p);
+    if (p.stock > 0) {
+      state.movements.push({
+        id: uid('M'), productId: p.id, productName: p.name, type: 'IN',
+        quantity: p.stock, balance: p.stock,
+        note: 'สต๊อกเริ่มต้น',
+        userId: session.user.id, username: session.user.username,
+        timestamp: new Date().toISOString()
+      });
+    }
+  }
+  saveState();
+  refreshAll();
+  showToast('🚀 โหลดข้อมูลตัวอย่างเรียบร้อย', 'success');
+}
+
+// ---------- PWA Install ----------
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  document.getElementById('install-banner').classList.add('show');
+});
+
+async function installApp() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  document.getElementById('install-banner').classList.remove('show');
+}
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.remove('show');
+  showToast('✓ ติดตั้งแอปสำเร็จ', 'success');
+});
+
+// ---------- Service Worker ----------
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      reg.addEventListener('updatefound', () => {
+        const sw = reg.installing;
+        sw.addEventListener('statechange', () => {
+          if (sw.state === 'installed' && navigator.serviceWorker.controller) {
+            document.getElementById('update-banner').classList.add('show');
+          }
+        });
+      });
+    }).catch(err => console.warn('SW registration failed:', err));
+  });
+}
+
+function reloadForUpdate() {
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.controller.postMessage('SKIP_WAITING');
+  }
+  setTimeout(() => location.reload(), 200);
+}
+
+// ---------- Online/Offline ----------
+window.addEventListener('online', () => {
+  isOnline = true;
+  if (isCloudMode()) setSyncStatus('online');
+});
+window.addEventListener('offline', () => {
+  isOnline = false;
+  setSyncStatus('offline');
+});
+
+// ---------- Init ----------
+loadAll();
+updateLoginInfo();
+
+if (session && session.user) {
+  showApp();
+} else {
+  document.getElementById('login-screen').classList.add('active');
+  // Bootstrap default admin if no users at all and no API configured
+  if (state.users.length === 0 && !config.apiUrl) {
+    bootstrapDefaultAdmin().then(() => {
+      setTimeout(() => {
+        showToast('💡 ใช้ admin / admin1234 ในการเข้าสู่ระบบ', '');
+      }, 500);
+    });
+  }
+}
+
+// Initial sync status
+if (isCloudMode() && navigator.onLine) setSyncStatus('online');
+else if (config.apiUrl) setSyncStatus('offline');
+else setSyncStatus('offline');
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{
+  "name": "StockQR - ระบบจัดการสต๊อกสินค้า",
+  "short_name": "StockQR",
+  "description": "ระบบจัดการสต๊อกสินค้าด้วย QR Code สำหรับร้านสะดวกซื้อ",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f766e",
+  "theme_color": "#0f766e",
+  "lang": "th",
+  "dir": "ltr",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "สแกนรับเข้า",
+      "short_name": "รับเข้า",
+      "description": "สแกน QR เพื่อรับสินค้าเข้าสต๊อก",
+      "url": "./index.html?action=in",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "สแกนนำออก",
+      "short_name": "นำออก",
+      "description": "สแกน QR เพื่อนำสินค้าออกจากสต๊อก",
+      "url": "./index.html?action=out",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
