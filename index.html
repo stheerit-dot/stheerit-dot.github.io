@@ -44,8 +44,9 @@
     line-height: 1.5;
     overscroll-behavior: none;
   }
-  .app-screen { display: none; }
-  .app-screen.active { display: block; }
+  .app-screen { display: none !important; }
+  .app-screen.active { display: block !important; }
+  body.has-app #login-screen { display: none !important; }
   body.has-app { padding-bottom: calc(80px + var(--safe-bottom)); }
   /* === LOGIN === */
   #login-screen {
@@ -192,7 +193,8 @@
   .stat-card.danger::before { background: var(--danger); }
   .stat-card.success::before { background: var(--success); }
   .stat-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; font-weight: 500; }
-  .stat-value { font-size: 24px; font-weight: 700; color: var(--text); }
+  .stat-value { font-size: 24px; font-weight: 700; color: var(--text); display: flex; align-items: baseline; gap: 6px; }
+  .stat-unit { font-size: 12px; color: var(--text-muted); font-weight: 500; }
   .stat-icon { position: absolute; top: 12px; right: 12px; font-size: 20px; opacity: 0.4; }
   /* === CARDS === */
   .card {
@@ -574,15 +576,86 @@
     border-radius: 10px;
     background: white;
   }
+  /* === A4 Print Layout === */
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
   @media print {
-    body { background: white; padding: 0; }
-    .app-header, .nav-tabs, .no-print, .toast, .modal { display: none !important; }
-    .container { padding: 8px; }
-    .qr-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .qr-card { border: 1px solid #999; box-shadow: none; }
-    .card { box-shadow: none; padding: 0; }
+    body {
+      background: white;
+      padding: 0 !important;
+      margin: 0 !important;
+      font-family: 'Sarabun', sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .app-screen { display: block !important; }
+    .app-header, .nav-tabs, .no-print, .toast, .modal, .install-banner, .update-banner, .fab { display: none !important; }
+    .container { padding: 0 !important; max-width: 100% !important; margin: 0 !important; }
+    .card { box-shadow: none !important; padding: 0 !important; margin: 0 !important; border: none !important; background: white !important; }
     .page { display: block !important; }
     .page:not(.printing) { display: none !important; }
+
+    /* QR Print Grid — A4 (210mm wide, 8mm margin = 194mm usable) */
+    .qr-grid {
+      display: grid !important;
+      gap: 4mm !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+    }
+    .qr-grid.print-cols-2 { grid-template-columns: repeat(2, 1fr) !important; }
+    .qr-grid.print-cols-3 { grid-template-columns: repeat(3, 1fr) !important; }
+    .qr-grid.print-cols-4 { grid-template-columns: repeat(4, 1fr) !important; }
+    .qr-grid:not(.print-cols-2):not(.print-cols-3):not(.print-cols-4) {
+      grid-template-columns: repeat(4, 1fr) !important;
+    }
+    .qr-card {
+      border: 1px dashed #cbd5e1 !important;
+      box-shadow: none !important;
+      padding: 3mm 2mm !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+      background: white !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .qr-card > div:first-child { flex-shrink: 0; }
+    /* QR sizes per layout */
+    .print-cols-4 .qr-card { min-height: 46mm !important; }
+    .print-cols-4 .qr-card canvas, .print-cols-4 .qr-card img {
+      width: 30mm !important; height: 30mm !important;
+    }
+    .print-cols-3 .qr-card { min-height: 60mm !important; }
+    .print-cols-3 .qr-card canvas, .print-cols-3 .qr-card img {
+      width: 40mm !important; height: 40mm !important;
+    }
+    .print-cols-2 .qr-card { min-height: 80mm !important; }
+    .print-cols-2 .qr-card canvas, .print-cols-2 .qr-card img {
+      width: 55mm !important; height: 55mm !important;
+    }
+    .qr-card canvas, .qr-card img { display: block !important; }
+    .qr-card .qr-name {
+      font-size: 9pt !important;
+      font-weight: 600 !important;
+      margin-top: 2mm !important;
+      line-height: 1.2 !important;
+      max-width: 100% !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      white-space: nowrap !important;
+    }
+    .print-cols-2 .qr-card .qr-name { font-size: 11pt !important; }
+    .print-cols-3 .qr-card .qr-name { font-size: 10pt !important; }
+    .qr-card .qr-id {
+      font-size: 7pt !important;
+      color: #64748b !important;
+      margin-top: 0.5mm !important;
+    }
+    .print-cols-2 .qr-card .qr-id { font-size: 9pt !important; }
   }
   .fab {
     position: fixed;
@@ -757,22 +830,22 @@
       <div class="stat-card">
         <div class="stat-icon">📦</div>
         <div class="stat-label">สินค้าทั้งหมด</div>
-        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-value"><span id="stat-total">0</span><span class="stat-unit">รายการ</span></div>
       </div>
       <div class="stat-card success">
         <div class="stat-icon">📊</div>
         <div class="stat-label">จำนวนรวม</div>
-        <div class="stat-value" id="stat-qty">0</div>
+        <div class="stat-value"><span id="stat-qty">0</span><span class="stat-unit">ชิ้น</span></div>
       </div>
       <div class="stat-card warn">
         <div class="stat-icon">⚠️</div>
         <div class="stat-label">ใกล้หมด</div>
-        <div class="stat-value" id="stat-low">0</div>
+        <div class="stat-value"><span id="stat-low">0</span><span class="stat-unit">รายการ</span></div>
       </div>
       <div class="stat-card danger">
         <div class="stat-icon">🚫</div>
         <div class="stat-label">หมดสต๊อก</div>
-        <div class="stat-value" id="stat-out">0</div>
+        <div class="stat-value"><span id="stat-out">0</span><span class="stat-unit">รายการ</span></div>
       </div>
     </div>
 
@@ -838,12 +911,21 @@
     <div class="card no-print">
       <div class="card-title">🖨️ พิมพ์ QR Code</div>
       <div class="info-banner">
-        💡 เลือกสินค้าที่ต้องการพิมพ์ QR Code ใช้ติดบนตัวสินค้าหรือชั้นวาง
+        💡 ขนาดกระดาษ <b>A4</b> · จัดวาง <b>4 คอลัมน์ × 6 แถว = 24 QR/หน้า</b><br>
+        ติดบนตัวสินค้าหรือชั้นวาง — ตั้งค่าเครื่องพิมพ์เป็น A4 + เลือก "Background graphics" เพื่อแสดงเส้นกรอบ
+      </div>
+      <div class="form-group">
+        <label class="form-label">รูปแบบการจัดวาง</label>
+        <select class="form-select" id="print-layout" onchange="updatePrintLayout()">
+          <option value="4x6">หนาแน่น (4×6 = 24 ดวง/หน้า) - Recommended</option>
+          <option value="3x5">ปานกลาง (3×5 = 15 ดวง/หน้า)</option>
+          <option value="2x4">ใหญ่ (2×4 = 8 ดวง/หน้า)</option>
+        </select>
       </div>
       <div class="btn-group">
         <button class="btn btn-ghost btn-sm" onclick="selectAllPrint(true)">เลือกทั้งหมด</button>
         <button class="btn btn-ghost btn-sm" onclick="selectAllPrint(false)">ยกเลิก</button>
-        <button class="btn btn-primary btn-sm" onclick="printSelectedQR()">🖨️ พิมพ์</button>
+        <button class="btn btn-primary btn-sm" onclick="printSelectedQR()">🖨️ พิมพ์ A4</button>
       </div>
       <div id="print-product-list" style="margin-top: 12px;"></div>
     </div>
@@ -1340,16 +1422,28 @@ function logout() {
   session = null;
   saveSession();
   document.getElementById('login-form').reset();
-  document.getElementById('login-screen').classList.add('active');
+  const loginEl = document.getElementById('login-screen');
+  loginEl.style.display = ''; // restore default (so .active CSS rule applies)
+  loginEl.classList.add('active');
   document.getElementById('app-screen').classList.remove('active');
   document.body.classList.remove('has-app');
   updateLoginInfo();
 }
 
 function showApp() {
-  document.getElementById('login-screen').classList.remove('active');
+  const loginEl = document.getElementById('login-screen');
+  loginEl.classList.remove('active');
+  loginEl.style.display = 'none'; // force hide
   document.getElementById('app-screen').classList.add('active');
   document.body.classList.add('has-app');
+  // Clear login form (in case of autofill)
+  try {
+    document.getElementById('login-form').reset();
+    document.getElementById('login-username').value = '';
+    document.getElementById('login-password').value = '';
+  } catch (e) {}
+  // Replace history state so back button doesn't return to login
+  try { history.replaceState({ app: true }, '', location.pathname + location.search); } catch (e) {}
   applyRolePermissions();
   refreshAll();
   // Optionally pull latest data
@@ -1965,10 +2059,32 @@ function selectAllPrint(all) {
   renderPrintList();
 }
 
+// Print layout configurations for A4
+const PRINT_LAYOUTS = {
+  '4x6': { cols: 4, qrSize: 120, gridClass: 'print-cols-4' },
+  '3x5': { cols: 3, qrSize: 150, gridClass: 'print-cols-3' },
+  '2x4': { cols: 2, qrSize: 200, gridClass: 'print-cols-2' }
+};
+
+function updatePrintLayout() {
+  // Update grid display in screen view to match selection
+  const layout = document.getElementById('print-layout').value;
+  const grid = document.getElementById('print-qr-grid');
+  if (grid) {
+    grid.classList.remove('print-cols-2', 'print-cols-3', 'print-cols-4');
+    grid.classList.add(PRINT_LAYOUTS[layout].gridClass);
+  }
+}
+
 function printSelectedQR() {
   if (printSelected.size === 0) { showToast('กรุณาเลือกสินค้าอย่างน้อย 1 รายการ', 'warning'); return; }
+  const layoutKey = document.getElementById('print-layout').value;
+  const layout = PRINT_LAYOUTS[layoutKey];
   const grid = document.getElementById('print-qr-grid');
   grid.innerHTML = '';
+  grid.classList.remove('print-cols-2', 'print-cols-3', 'print-cols-4');
+  grid.classList.add(layout.gridClass);
+
   state.products.filter(p => printSelected.has(p.id)).forEach(p => {
     const card = document.createElement('div');
     card.className = 'qr-card';
@@ -1983,10 +2099,10 @@ function printSelectedQR() {
     idDiv.textContent = p.id;
     card.appendChild(idDiv);
     grid.appendChild(card);
-    new QRCode(qrBox, { text: 'STOCKQR:' + p.id, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M });
+    new QRCode(qrBox, { text: 'STOCKQR:' + p.id, width: layout.qrSize, height: layout.qrSize, correctLevel: QRCode.CorrectLevel.M });
   });
   document.getElementById('print-area').style.display = 'block';
-  setTimeout(() => window.print(), 300);
+  setTimeout(() => window.print(), 400);
 }
 
 function printSingleQR() {
@@ -2403,6 +2519,125 @@ if (session && session.user) {
 // Initial sync status
 if (isCloudMode() && navigator.onLine) setSyncStatus('online');
 else if (config.apiUrl) setSyncStatus('offline');
+else setSyncStatus('offline');
+</script>
+</body>
+</html>
+// ---------- Demo Data ----------
+async function loadDemoData() {
+  if (session.user.role !== 'admin') { showToast('เฉพาะ admin', 'warning'); return; }
+  if (state.products.length > 0) {
+    if (!confirm('มีข้อมูลอยู่แล้ว — เพิ่มข้อมูลตัวอย่างเข้าไปด้วย?')) return;
+  }
+  const demo = [
+    { name: 'น้ำดื่ม Crystal 600ml', category: 'เครื่องดื่ม', price: 7, cost: 4, stock: 48, minStock: 12, unit: 'ขวด' },
+    { name: 'น้ำอัดลม Coke 325ml', category: 'เครื่องดื่ม', price: 15, cost: 10, stock: 24, minStock: 12, unit: 'กระป๋อง' },
+    { name: 'นมจืด Foremost 200ml', category: 'เครื่องดื่ม', price: 12, cost: 8, stock: 4, minStock: 6, unit: 'กล่อง' },
+    { name: 'มาม่าหมูสับ', category: 'บะหมี่', price: 7, cost: 5, stock: 30, minStock: 10, unit: 'ซอง' },
+    { name: 'มาม่าต้มยำกุ้ง', category: 'บะหมี่', price: 7, cost: 5, stock: 0, minStock: 10, unit: 'ซอง' },
+    { name: 'เลย์รสครีมเปรี้ยว 50g', category: 'ขนม', price: 25, cost: 18, stock: 18, minStock: 8, unit: 'ห่อ' },
+    { name: 'ทวิสตี้บาร์บีคิว', category: 'ขนม', price: 10, cost: 7, stock: 22, minStock: 8, unit: 'ห่อ' },
+    { name: 'ขนมปังฟาร์มเฮ้าส์', category: 'เบเกอรี่', price: 25, cost: 18, stock: 8, minStock: 5, unit: 'แถว' },
+    { name: 'ไข่ไก่ เบอร์ 2 (10 ฟอง)', category: 'อาหารสด', price: 50, cost: 38, stock: 12, minStock: 5, unit: 'แพ็ค' },
+    { name: 'แชมพู Sunsilk 70ml', category: 'ของใช้', price: 35, cost: 25, stock: 15, minStock: 5, unit: 'ขวด' },
+    { name: 'กระดาษทิชชู Cellox', category: 'ของใช้', price: 20, cost: 14, stock: 3, minStock: 5, unit: 'ห่อ' },
+    { name: 'หน้ากากอนามัย 50 ชิ้น', category: 'ของใช้', price: 80, cost: 60, stock: 6, minStock: 3, unit: 'กล่อง' }
+  ];
+  for (const d of demo) {
+    const p = { id: uid('P'), ...d, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    state.products.push(p);
+    if (p.stock > 0) {
+      state.movements.push({
+        id: uid('M'), productId: p.id, productName: p.name, category: p.category, type: 'IN',
+        quantity: p.stock, balance: p.stock,
+        note: 'สต๊อกเริ่มต้น',
+        userId: session.user.id, username: session.user.username,
+        timestamp: new Date().toISOString()
+      });
+    }
+  }
+  saveState();
+  refreshAll();
+  showToast('🚀 โหลดข้อมูลตัวอย่างเรียบร้อย', 'success');
+}
+
+// ---------- PWA Install ----------
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  document.getElementById('install-banner').classList.add('show');
+});
+
+async function installApp() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  document.getElementById('install-banner').classList.remove('show');
+}
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.remove('show');
+  showToast('✓ ติดตั้งแอปสำเร็จ', 'success');
+});
+
+// ---------- Service Worker ----------
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      reg.addEventListener('updatefound', () => {
+        const sw = reg.installing;
+        sw.addEventListener('statechange', () => {
+          if (sw.state === 'installed' && navigator.serviceWorker.controller) {
+            document.getElementById('update-banner').classList.add('show');
+          }
+        });
+      });
+    }).catch(err => console.warn('SW registration failed:', err));
+  });
+}
+
+function reloadForUpdate() {
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.controller.postMessage('SKIP_WAITING');
+  }
+  setTimeout(() => location.reload(), 200);
+}
+
+// ---------- Online/Offline ----------
+window.addEventListener('online', () => {
+  isOnline = true;
+  if (isCloudMode()) setSyncStatus('online');
+});
+window.addEventListener('offline', () => {
+  isOnline = false;
+  setSyncStatus('offline');
+});
+
+// ---------- Init ----------
+loadAll();
+updateLoginInfo();
+
+if (session && session.user) {
+  showApp();
+} else {
+  document.getElementById('login-screen').classList.add('active');
+  if (state.users.length === 0 && !config.apiUrl) {
+    bootstrapDefaultAdmin().then(() => {
+      setTimeout(() => {
+        showToast('💡 ใช้ admin / admin1234 ในการเข้าสู่ระบบ', '');
+      }, 500);
+    });
+  }
+}
+
+if (isCloudMode() && navigator.onLine) setSyncStatus('online');
+else if (config.apiUrl) setSyncStatus('offline');
+else setSyncStatus('offline');
+</script>
+</body>
+</html>
+s('offline');
 else setSyncStatus('offline');
 </script>
 </body>
